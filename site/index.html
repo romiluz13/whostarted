@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>whostarted: which agent started that process?</title>
+<meta name="description" content="One command for your Mac. It shows the processes using the most memory, and the agent, session or pane that started each one.">
+<meta name="theme-color" content="#F5B5C4">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%232A0F33' fill-rule='evenodd' d='M0 9.5 4.5 5H16v11H4.5L0 11.5zM5.5 8a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z'/%3E%3Cpath fill='none' stroke='%23E0183F' stroke-width='1.6' stroke-linecap='round' d='M5.5 10.5C5.5 5 8 1.5 14 1.5'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --pink: #F5B5C4;
+  --ink: #2A0F33;
+  --string: #E0183F;
+  --paper: #FFFBFC;
+  --on-ink: #FBE9EE;
+  --head: "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --text: "Avenir Next", Avenir, system-ui, sans-serif;
+  --mono: Menlo, ui-monospace, Consolas, monospace;
+  --edge: clamp(20px, 5vw, 72px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--paper); color: var(--ink); font: 18px/1.55 var(--text); -webkit-text-size-adjust: 100%; }
+h1, h2 { font-family: var(--head); font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-size: clamp(34px, 4vw, 50px); line-height: 1.05; }
+code { font-family: var(--mono); font-size: .86em; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-inline: var(--edge); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.hero { background: var(--pink); padding-block: 22px 56px; }
+.hero .wrap { position: relative; }
+.name { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.name svg { width: 26px; height: 26px; }
+h1 { font-size: clamp(43px, 7.4vw, 92px); line-height: .98; margin-block: 26px 44px; }
+h1 span { display: block; }
+h1 .it { display: inline-block; }
+.answer { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; align-items: center; }
+.string { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.string path, .thread path { fill: none; stroke: var(--string); stroke-width: 4; stroke-linecap: round; }
+
+.tag {
+  position: relative; background: var(--ink); color: var(--on-ink);
+  font: 16px/1.65 var(--mono); padding: 26px 104px 26px 32px;
+  clip-path: polygon(0 0, calc(100% - 64px) 0, 100% 64px, 100% calc(100% - 64px), calc(100% - 64px) 100%, 0 100%);
+}
+.hole { position: absolute; right: 32px; top: 50%; width: 26px; height: 26px; margin-top: -13px; border-radius: 50%; background: var(--pink); }
+.run { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 14px; }
+.run code { font-size: 1em; }
+.facts { display: flex; flex-wrap: wrap; gap: 0 3ch; }
+.tag dl { display: grid; grid-template-columns: 14ch minmax(0, 1fr); padding-left: 2ch; }
+.tag dt { color: #D9B3C6; }
+.explain p + p { margin-top: 12px; }
+
+button {
+  font: 600 16px/1 var(--text); min-width: 88px; min-height: 44px; padding: 0 16px;
+  border: 0; border-radius: 4px; background: var(--pink); color: var(--ink); cursor: pointer;
+}
+button:hover { background: #fff; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+section { padding-block: 88px 0; }
+section .wrap { display: grid; grid-template-columns: 4fr 7fr; gap: 24px 64px; align-items: start; }
+section p, section li { max-width: 62ch; }
+.body > * + * { margin-top: 18px; }
+
+figure { grid-column: 1 / -1; margin-top: 32px; }
+.chain { position: relative; padding-top: 92px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.thread { position: absolute; left: 16.667%; width: 66.667%; top: 34px; height: 60px; overflow: visible; }
+.thread path { vector-effect: non-scaling-stroke; }
+.says { position: absolute; inset: 0 0 auto; text-align: center; line-height: 1.3; }
+.node { position: relative; justify-self: center; width: min(100% - 14px, 250px); padding: 14px 8px; text-align: center; line-height: 1.35; background: var(--ink); color: var(--on-ink); }
+.node b { display: block; font-weight: 600; }
+.node.gone { background: none; color: var(--ink); outline: 2px dashed var(--ink); outline-offset: -2px; }
+figcaption { margin-top: 22px; max-width: 62ch; }
+
+ol, ul { list-style-position: outside; padding-left: 1.3em; }
+li + li { margin-top: 16px; }
+li::marker { font-weight: 600; }
+li b { font-weight: 600; }
+.block { display: block; width: fit-content; max-width: 100%; padding: 12px 18px; background: var(--ink); color: var(--on-ink); font-size: 16px; }
+
+.install { margin-top: 96px; padding-block: 72px; background: var(--pink); }
+.install .run { width: fit-content; max-width: 100%; margin: 0; padding: 16px 16px 16px 24px; background: var(--ink); color: var(--on-ink); font: 18px/1.5 var(--mono); }
+
+@media (max-width: 960px) {
+  .answer { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+}
+@media (max-width: 700px) {
+  body { font-size: 17px; }
+  .hero { padding-block: 16px 44px; }
+  h1 { margin-block: 18px 30px; }
+  .tag {
+    font-size: 13.5px; padding: 60px 18px 22px;
+    clip-path: polygon(44px 0, calc(100% - 44px) 0, 100% 44px, 100% 100%, 0 100%, 0 44px);
+  }
+  .hole { right: auto; left: 50%; top: 18px; margin: 0 0 0 -13px; }
+  .run { justify-content: space-between; }
+  .facts { gap: 0 2ch; }
+  .tag dl { padding-left: 0; }
+  section { padding-top: 64px; }
+  section .wrap { grid-template-columns: minmax(0, 1fr); }
+  .node { font-size: 15px; }
+  .install { margin-top: 72px; padding-block: 56px; }
+  .install .run { font-size: 16px; padding-left: 18px; }
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="name">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#2A0F33" fill-rule="evenodd" d="M0 9.5 4.5 5H16v11H4.5L0 11.5zM5.5 8a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/><path fill="none" stroke="#E0183F" stroke-width="1.6" stroke-linecap="round" d="M5.5 10.5C5.5 5 8 1.5 14 1.5"/></svg>
+      whostarted
+    </div>
+    <h1><span>Blender is using 10 GB.</span> <span>Which of your agents started <span class="it">it?</span></span></h1>
+    <div class="answer">
+      <div class="tag">
+        <div class="run"><code>$ npx whostarted blender</code><button type="button" data-copy="npx whostarted blender" hidden>Copy</button></div>
+        <p class="facts"><span>Blender</span> <span>10.2 GB</span> <span>84% cpu</span> <span>pid 41877</span></p>
+        <dl>
+          <dt>started from</dt><dd>claude session 7c1e41d0</dd>
+          <dt>status</dt><dd>still running</dd>
+          <dt>pane</dt><dd>t12k (herdr-core)</dd>
+          <dt>folder</dt><dd>~/work/lamp-scene</dd>
+          <dt>how we know</dt><dd>inherited mark in its environment</dd>
+        </dl>
+        <i class="hole"></i>
+      </div>
+      <div class="explain">
+        <p>Coding agents start other programs on your Mac. This command shows which agent, session or pane started each one, and its folder.</p>
+        <p>The output here is a shortened example with invented data.</p>
+      </div>
+    </div>
+    <svg class="string" aria-hidden="true"><path/></svg>
+  </div>
+</header>
+
+<main>
+<section>
+  <div class="wrap">
+    <h2>How it knows</h2>
+    <div class="body">
+      <p>It looks for three kinds of evidence, in this order. When it cannot tell, it says “unknown”.</p>
+      <ol>
+        <li><b>The parent chain.</b> It checks which process started this one, then which started that, and looks for an agent.</li>
+        <li><b>Marks in the environment.</b> A process can carry marks left by its starter. They are still there after the shell in between has exited, and in Mac apps launched with <code>open</code>.</li>
+        <li><b>The process group.</b> This is weaker evidence, so the answer is shown as “likely”.</li>
+      </ol>
+    </div>
+    <figure>
+      <div class="chain" role="img" aria-label="A Claude session started a shell, and the shell started Blender. The shell has exited. A mark still links Blender to the Claude session.">
+        <span class="says">the mark is still there</span>
+        <svg class="thread" viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M0 60C8 -14 92 -14 100 60"/></svg>
+        <div class="node"><b>claude</b>session 7c1e</div>
+        <div class="node gone"><b>shell</b>exited</div>
+        <div class="node"><b>Blender</b>10.2 GB</div>
+      </div>
+      <figcaption>In this example, the shell between the agent and Blender has exited. The starter can still be named.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Find leftovers. Stop one at a time.</h2>
+    <div class="body">
+      <p>A leftover is a process whose recorded starter agent is no longer running.</p>
+      <code class="block">npx whostarted --leftovers</code>
+      <p>A plain run changes nothing. To stop a process, you give its pid:</p>
+      <code class="block">npx whostarted stop &lt;pid&gt;</code>
+      <p>It asks you first. Then it sends one SIGTERM, to that one process.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What it cannot know</h2>
+    <ul class="body">
+      <li>macOS hides the environment of its own system programs. Some answers will be “likely” or “unknown”.</li>
+      <li>Marks are inherited. An agent inside another agent can show the outer one’s marks. So can anything in a tmux server that an agent opened.</li>
+      <li>Sometimes only the pane is known. Then it says so, and does not call it an agent.</li>
+      <li>Marks are evidence. They are not proof against a hostile process.</li>
+      <li>It is tested live with Claude Code in herdr-core. Other agents are recognised by process name.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What it keeps private</h2>
+    <div class="body">
+      <p>It makes no network requests. The only environment values it prints are the pane, the session, the starter’s pid and the folder it started in.</p>
+      <p>To show someone your numbers, make a picture. It has totals only: no names, paths or commands.</p>
+      <code class="block">npx whostarted --share</code>
+    </div>
+  </div>
+</section>
+
+<section class="install">
+  <div class="wrap">
+    <h2>See what is using your memory</h2>
+    <div class="body">
+      <div class="run"><code>npx whostarted</code><button type="button" data-copy="npx whostarted" hidden>Copy</button></div>
+      <p>This lists the processes using the most memory, their CPU, and what started each one when it can tell.</p>
+      <p>You need macOS and Node 18 or later. It has no dependencies.</p>
+    </div>
+  </div>
+</section>
+</main>
+<p class="sr" role="status"></p>
+
+<script>
+const status = document.querySelector('[role=status]');
+for (const button of document.querySelectorAll('[data-copy]')) {
+  const command = button.dataset.copy;
+  button.hidden = false;
+  button.setAttribute('aria-label', 'Copy ' + command);
+  let timer;
+  button.addEventListener('click', async () => {
+    let done = true;
+    try {
+      await navigator.clipboard.writeText(command);
+    } catch {
+      done = false;
+      const text = button.previousElementSibling.firstChild;
+      getSelection().setBaseAndExtent(text, text.length - command.length, text, text.length);
+    }
+    button.textContent = done ? 'Copied' : 'Press ⌘C';
+    button.setAttribute('aria-label', done ? 'Copied ' + command : 'Press Command C to copy');
+    status.textContent = done ? 'Copied ' + command : 'The command is selected. Press Command C to copy it.';
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      button.textContent = 'Copy';
+      button.setAttribute('aria-label', 'Copy ' + command);
+      status.textContent = '';
+    }, 4000);
+  });
+}
+
+const hero = document.querySelector('.hero .wrap');
+const tie = () => {
+  const box = hero.getBoundingClientRect();
+  const it = document.querySelector('.it').getBoundingClientRect();
+  const hole = document.querySelector('.hole').getBoundingClientRect();
+  const x1 = it.left + it.width * .4 - box.left, y1 = it.bottom - it.height * .08 - box.top;
+  const x2 = hole.left + hole.width / 2 - box.left, y2 = hole.top + hole.height / 2 - box.top;
+  const drop = (y2 - y1) * .6;
+  document.querySelector('.string path').setAttribute('d',
+    `M${x1 - it.width * .4} ${y1}Q${x1} ${y1 + 7} ${x1 + it.width * .3} ${y1}M${x1} ${y1 + 3}C${x1} ${y1 + drop} ${x2} ${y2 - drop} ${x2} ${y2}`);
+};
+new ResizeObserver(tie).observe(hero);
+</script>
+</body>
+</html>

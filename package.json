@@ -1,0 +1,13 @@
+{
+  "name": "whostarted",
+  "version": "0.1.0",
+  "description": "Who started this? See which coding agent, session or terminal pane started the processes using your Mac's memory.",
+  "type": "module",
+  "bin": { "whostarted": "bin/whostarted.js" },
+  "files": ["bin", "lib"],
+  "engines": { "node": ">=18" },
+  "os": ["darwin"],
+  "scripts": { "test": "node --test" },
+  "keywords": ["claude-code", "coding-agents", "processes", "memory", "macos", "orphan-processes", "cli"],
+  "license": "MIT"
+}

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { attribute } from '../lib/attribute.js';
 import { explanation, painter, totals } from '../lib/format.js';
-import { readMarks, parseTop } from '../lib/snapshot.js';
+import { readMarks, parseTop, withMemory } from '../lib/snapshot.js';
 
 const S1 = '11111111-2222-4333-8444-555555555555';
 const proc = (pid, ppid, comm, more = {}) => ({
@@ -189,4 +189,34 @@ test('memory that top did not report is shown as unknown, not as zero', () => {
   const found = find([proc(9, 1, 'node', { memoryKb: null })], 9);
   assert.match(explanation(found, { paint: painter({}), measure: 'footprint' }), /memory unknown/);
   assert.equal(totals([found]).startedKb, 0);
+});
+
+test('what runs inside any Mac app an exited agent opened is unsure, the app itself is a leftover', () => {
+  const rows = attribute([
+    proc(20, 1, '/Applications/PyCharm.app/Contents/MacOS/pycharm', { marks: claudeMarks(10) }),
+    proc(30, 20, '/bin/zsh', { marks: claudeMarks(10) }),
+    proc(40, 1, 'Herdr', { marks: claudeMarks(11) }),
+  ]);
+  assert.deepEqual(rows.map((row) => row.agent.status), ['leftover', 'detached', 'detached']);
+});
+
+test('memory measures are never mixed: a row top left out stays unknown', () => {
+  const rows = [{ pid: 1, rss: 500 }, { pid: 2, rss: 600 }];
+  assert.deepEqual(withMemory(rows, new Map([[1, 900]])), { measure: 'footprint', rows: [{ pid: 1, rss: 500, memoryKb: 900 }, { pid: 2, rss: 600, memoryKb: null }] });
+  assert.deepEqual(withMemory(rows, new Map()).rows.map((row) => row.memoryKb), [500, 600]);
+});
+
+test('an agent script is recognised after flags, while flag values are never shown', () => {
+  const rows = attribute([
+    proc(1001, 1, '/usr/bin/python3', { command: 'python3 -u /opt/bin/aider' }),
+    proc(1002, 1, '/usr/local/bin/node', { command: 'node --experimental-strip-types /opt/bin/gemini' }),
+    proc(1003, 1, '/usr/local/bin/node', { command: 'node --title=my secret app.js' }),
+    proc(1004, 1, '/usr/local/bin/node', { command: 'node --inspect 9229 app.js' }),
+    proc(1005, 1, '/bin/zsh', { command: 'zsh -c /opt/bin/claude hello' }),
+  ]);
+  assert.deepEqual(rows.map((row) => row.name), ['aider', 'gemini', 'node', 'node', 'zsh']);
+});
+
+test('an agent started directly by another agent counts as its own', () => {
+  assert.equal(totals(attribute([proc(10, 1, 'claude'), proc(11, 10, 'claude')])).agents, 2);
 });

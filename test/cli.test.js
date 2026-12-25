@@ -79,12 +79,13 @@ test('the shared picture and line hold totals only', async (t) => {
 });
 
 test('a name search run through npx does not find npx itself', () => {
-  const code = `process.title = 'npm exec whostarted zzqq';
-    const { status, stderr } = require('child_process').spawnSync(process.execPath, [${JSON.stringify(BIN)}, 'zzqq'], { encoding: 'utf8' });
+  const word = `zz${process.pid}q`;
+  const code = `process.title = 'npm exec whostarted ${word}';
+    const { status, stderr } = require('child_process').spawnSync(process.execPath, [${JSON.stringify(BIN)}, '${word}'], { encoding: 'utf8' });
     process.stderr.write(stderr); process.exit(status);`;
   const result = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 30000, env: cleanEnv() });
   assert.equal(result.status, 1, result.stdout);
-  assert.match(result.stderr, /No running process matches "zzqq"/);
+  assert.ok(result.stderr.includes(`No running process matches "${word}"`), result.stderr);
 });
 
 test('share never writes over a file or through a link that is already there', (t) => {
@@ -95,4 +96,20 @@ test('share never writes over a file or through a link that is already there', (
   assert.equal(run(['--share'], { cwd: out }).status, 0);
   assert.equal(readFileSync(join(out, 'precious.txt'), 'utf8'), 'keep');
   assert.ok(existsSync(join(out, 'whostarted-card-2.svg')));
+});
+
+test('an agent whose own prompt mentions whostarted is still found', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'whostarted-prompt-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const agent = join(dir, 'claude');
+  writeFileSync(agent, `const { spawnSync } = require('child_process');
+    const { stdout, stderr } = spawnSync(process.execPath, [${JSON.stringify(BIN)}, String(process.pid)], { encoding: 'utf8' });
+    process.stdout.write(stdout + stderr);`);
+  const result = spawnSync(process.execPath, [agent, 'please run whostarted now'], { encoding: 'utf8', timeout: 30000, env: cleanEnv() });
+  assert.match(result.stdout, /^claude /);
+});
+
+test('leftovers says how many processes it is unsure about', async (t) => {
+  await fakeAgent(t, undefined, { lives: false, marks: { CLAUDE_PID: '' } });
+  assert.match(run(['--leftovers']).stdout, /\d+ more (is|are) unsure/);
 });

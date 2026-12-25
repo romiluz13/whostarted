@@ -52,7 +52,9 @@ If none of these works, it says "unknown".
 
 ## Leftovers
 
-A process is a leftover only when the agent process recorded in its marks has exited, and we see no sign that the session is open elsewhere. Work you type in a terminal that an agent opened is not a leftover. When whostarted can't tell, it says "unsure". A leftover may still be something you want, such as a server you meant to keep.
+A process is a leftover when the agent process recorded in its marks has exited, and we see no sign that the session is open elsewhere. Look before you stop one: it may be a server you meant to keep.
+
+When whostarted can't tell, it says "unsure". That includes work inside a terminal or app that an agent opened, because a person may have typed it. It can only do this while it sees that terminal. Once the terminal has quit, or if whostarted doesn't recognise it, work you left running from there can still be listed as a leftover.
 
 ## Stopping is careful
 
@@ -77,7 +79,7 @@ It makes no network requests. It reads environments to find a short list of name
 - Marks are evidence, not proof. A hostile process can fake them.
 - Only Claude Code in herdr-core has been tested live. Codex, OpenCode, Gemini, Aider, Cursor Agent, Droid and Copilot are recognised by process name while they run. Once they exit, their processes show as "unknown" or by pane.
 - Memory is the `MEM` figure from `top`. If `top` takes longer than 8 seconds, every row falls back to resident size (RSS), and the header says `RSS`. `stop` always shows RSS, because it is quicker.
-- In a window under 104 columns the table leaves out CPU and shortens the session.
+- In a window under 104 columns the table leaves out CPU and shortens the session. Under 80 it also leaves out the folder, and in very narrow windows the pane.
 
 ## Similar tools
 

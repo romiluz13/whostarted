@@ -4,7 +4,7 @@ import { chmodSync, existsSync, mkdtempSync, symlinkSync, writeFileSync, readFil
 import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { run, fakeAgent, cleanEnv, SESSION, BIN } from './helpers.js';
+import { run, until, fakeAgent, cleanEnv, SESSION, BIN } from './helpers.js';
 
 test('the plain command lists processes with their starters and stops nothing', async (t) => {
   const { pid } = await fakeAgent(t);
@@ -86,6 +86,19 @@ test('a name search run through npx does not find npx itself', () => {
   const result = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 30000, env: cleanEnv() });
   assert.equal(result.status, 1, result.stdout);
   assert.ok(result.stderr.includes(`No running process matches "${word}"`), result.stderr);
+});
+
+test('words a program writes into its own title are not shown', async (t) => {
+  for (const title of ['npm exec some-tool --token hunter2secret', '/opt/bin/tool --key /etc/hunter2secret']) {
+    const { pid } = await fakeAgent(t, `"${process.execPath}" -e "process.title='${title}';setTimeout(()=>{},60000)"`);
+    await until(() => spawnSync('ps', ['-o', 'comm=', '-p', String(pid)], { encoding: 'utf8' }).stdout.trim() === title);
+    for (const args of [[String(pid)], [String(pid), '--json'], ['--limit', '5000']]) {
+      const { status, stdout } = run(args);
+      assert.equal(status, 0);
+      assert.ok(stdout.includes(String(pid)));
+      assert.ok(!/hunter2|--token|--key/.test(stdout), `${args} shows the title`);
+    }
+  }
 });
 
 test('share never writes over a file or through a link that is already there', (t) => {

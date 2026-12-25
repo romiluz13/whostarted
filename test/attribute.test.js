@@ -217,6 +217,18 @@ test('an agent script is recognised after flags, while flag values are never sho
   assert.deepEqual(rows.map((row) => row.name), ['aider', 'gemini', 'node', 'node', 'zsh']);
 });
 
+test('an app keeps its spaces in its name, and a rewritten title is cut to its first word', () => {
+  const rows = attribute([
+    proc(1, 0, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', { kernelName: 'Google Chrome' }),
+    proc(2, 0, '/Applications/A.app/Contents/MacOS/Google Chrome Helper (Renderer)', { kernelName: 'Google Chrome He' }),
+    proc(3, 0, '/Library/Application Support/Tool/tool', { kernelName: 'tool' }),
+    proc(4, 0, 'npm exec some-tool', { kernelName: 'node' }),
+    proc(5, 0, 'postgres: walwriter', { kernelName: 'postgres' }),
+    proc(6, 0, 'tool secret'),
+  ]);
+  assert.deepEqual(rows.map((row) => row.name), ['Google Chrome', 'Google Chrome Helper (Renderer)', 'tool', 'npm', 'postgres', 'tool']);
+});
+
 test('an agent started directly by another agent counts as its own', () => {
   assert.equal(totals(attribute([proc(10, 1, 'claude'), proc(11, 10, 'claude')])).agents, 2);
 });

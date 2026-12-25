@@ -19,7 +19,7 @@ npx whostarted
   <img src="https://raw.githubusercontent.com/romiluz13/whostarted/main/docs/demo.gif" width="760" alt="whostarted traces a 614 MB server to a Claude session, pane and folder. The session closes, and the answer changes to: has exited. Then whostarted stop asks, and stops that one process.">
 </p>
 
-<p align="center"><sub>Real output from the real tool. The agent is a stand-in, so nobody's sessions are on show.</sub></p>
+<p align="center"><sub>Real output from the real tool. The agent is a stand-in, so nobody's sessions are on show. <code>stop</code> shows resident memory (RSS), a smaller figure.</sub></p>
 
 ## "Blender is at 10 GB. What's running it?"
 
@@ -27,7 +27,7 @@ That question started this project. It was asked on a Mac running many coding ag
 
 Activity Monitor shows *what* is running, not *who asked for it*. And the trail is usually cold. An agent opens a shell, the shell starts the program, and the shell exits. macOS then lists the program under `launchd`, as if it had started itself.
 
-But the program still carries a luggage tag. Claude Code leaves its session id on everything it starts, and herdr, tmux, WezTerm, kitty and iTerm2 leave a pane id. The tag stays on after the shell is gone.
+But the program still carries a luggage tag. Claude Code leaves its session id on the commands it runs, and herdr, tmux, WezTerm, kitty and iTerm2 leave a pane id. The tag stays on after the shell is gone.
 
 `whostarted` reads the tag:
 
@@ -60,6 +60,8 @@ npm install -g whostarted
 whostarted --version
 ```
 
+If that fails with `EACCES`, your Node folder needs admin rights. You don't need `sudo`: skip the install and put `npx` before every command below.
+
 **Update or remove it.**
 
 ```sh
@@ -75,8 +77,6 @@ cd whostarted
 node bin/whostarted.js
 ```
 
-If `npm install -g` fails with `EACCES`, your Node folder needs admin rights. Use `npx whostarted` instead, with no `sudo`.
-
 ## Use it
 
 **1. See who is using your memory.**
@@ -90,6 +90,8 @@ $ whostarted
   840 MB     0%   39020  node next-server.js       from claude e4a90b72 (exited)  t9        ~/work/shop
   420 MB     6%   40112  claude                    is an agent                    t12k      ~/work/lamp-scene
 ```
+
+A real run also prints a short summary under the table.
 
 **2. Ask about one of them,** by name or process id.
 
@@ -127,13 +129,13 @@ It tries three kinds of evidence, strongest first, and always tells you which on
 | **Marks** | Reads the ids left in the process's environment. They outlive the shell, and reach Mac apps launched with `open` | started **from** |
 | **Process group** | Finds a mark on another process in the same group | **likely** |
 
-If all three fail, it says **unknown**. It doesn't guess.
+If no agent turns up, it names what it can: the pane, the app at the top of the chain, or macOS. Otherwise it says **unknown**. A "likely" answer is the only guess it makes, and it is labelled as one.
 
 ## Safe to run
 
 - 👀 **It only looks.** Only `stop` touches a process. Everything else reads, except `--share`, which saves a picture in the current folder.
-- ✋ **Stopping takes a person.** You give one process id and type the full word `yes` at a terminal. No flag skips the question. It checks the process is still the same one, then sends one SIGTERM. It leaves child processes alone and never forces a quit.
-- 🔒 **Nothing leaves your Mac.** It makes no network requests. From a process's environment it shows only the pane, the session, the starter's process id and the start folder. It never shows full command lines, which can hold secrets.
+- ✋ **Stopping always asks.** You give one process id and type the full word `yes` at a terminal. No flag skips the question. It checks the process is still the same one, then sends one SIGTERM. It leaves child processes alone and never forces a quit.
+- 🔒 **Nothing leaves your Mac.** It makes no network requests. From a process's environment it shows only the pane, the session, the starter's process id and the start folder. It names a process by its program and script, not its full command line, which can hold secrets.
 
 ## What did your agents leave running?
 
@@ -151,7 +153,7 @@ This is version 0.1, new and small.
 
 [All the limits, in detail](https://github.com/romiluz13/whostarted/blob/main/docs/limits.md).
 
-To clean up many orphans at once, try [agentsweep](https://github.com/Nexxus67/agentsweep) or [mcp-reaper](https://github.com/akshay-th/mcp-reaper). Use `whostarted` first, to learn whose they are.
+To clean up in bulk, try [agentsweep](https://github.com/Nexxus67/agentsweep) (orphans linked to agents) or [mcp-reaper](https://github.com/akshay-th/mcp-reaper) (MCP servers only). Both force-quit what doesn't exit. Use `whostarted` first, to learn whose they are.
 
 ## Help make it better
 

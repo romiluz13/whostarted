@@ -5,7 +5,7 @@
   "type": "module",
   "bin": { "whostarted": "bin/whostarted.js" },
   "files": ["bin", "lib"],
-  "engines": { "node": ">=18" },
+  "engines": { "node": ">=18.3" },
   "os": ["darwin"],
   "scripts": { "test": "node --test" },
   "keywords": ["claude-code", "coding-agents", "processes", "memory", "macos", "orphan-processes", "cli"],

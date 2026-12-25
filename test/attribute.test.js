@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { attribute } from '../lib/attribute.js';
+import { explanation, painter, totals } from '../lib/format.js';
 import { readMarks, parseTop } from '../lib/snapshot.js';
 
 const S1 = '11111111-2222-4333-8444-555555555555';
@@ -119,4 +120,73 @@ test('imitated, conflicting and badly shaped marks are not used', () => {
 
 test('top memory units are read in kilobytes', () => {
   assert.deepEqual([...parseTop('PID    MEM\n12     10G+\n13*    165M\n14     2384K-\n')], [[12, 10485760], [13, 168960], [14, 2384]]);
+});
+
+test('a command left by a shell in a tmux an exited agent opened is not a leftover, nor is that tmux', () => {
+  const rows = attribute([
+    proc(20, 1, 'tmux', { marks: claudeMarks(10) }),
+    proc(40, 1, 'node', { marks: { ...claudeMarks(10), TMUX_PANE: '%0' } }),
+    proc(41, 1, 'node', { marks: { ...claudeMarks(11, '99999999-2222-4333-8444-555555555555'), TMUX_PANE: '%0' } }),
+  ]);
+  assert.deepEqual(rows.map((row) => row.agent.status), ['detached', 'detached', 'leftover']);
+});
+
+test('what runs inside an editor an exited agent opened is not a leftover', () => {
+  for (const host of ['/Applications/Visual Studio Code.app/Contents/MacOS/Electron', '/x/Cursor', '/x/Hyper', '/x/zed', '/x/iTermServer-3.5']) {
+    const found = find([proc(20, 1, host), proc(30, 20, 'node', { marks: claudeMarks(10) })], 30);
+    assert.equal(found.agent.status, 'detached', host);
+  }
+});
+
+test('marks without a starter process id are never a leftover', () => {
+  const found = find([proc(50, 1, 'node', { marks: { CLAUDECODE: '1', CLAUDE_CODE_SESSION_ID: S1 } })], 50);
+  assert.equal(found.agent.status, 'detached');
+});
+
+test('the process group is used only for orphans and never from their own children', () => {
+  const live = find([proc(20, 1, 'Mail'), proc(51, 1, 'node', { pgid: 50, marks: claudeMarks(10) }), proc(52, 20, '/bin/sleep', { pgid: 50 })], 52);
+  assert.equal(live.agent, null);
+  const parent = find([proc(50, 1, '/bin/zsh', { pgid: 50 }), proc(51, 50, 'node', { pgid: 50, marks: claudeMarks(10) })], 50);
+  assert.equal(parent.agent, null);
+});
+
+test('the start folder never carries the value of another variable', () => {
+  for (const next of ['my-app.token=hunter2', 'BASH_FUNC_x%%=() { hunter2; }', 'a-b=hunter2']) {
+    assert.deepEqual(readMarks('node a.js', `node a.js PWD=/tmp/a b ${next}`), { PWD: '/tmp/a b' });
+  }
+});
+
+test('marks are read only when the command is the exact start of the line', () => {
+  assert.deepEqual(readMarks('node a.js', 'node b.js  X=1 HC_TERMINAL_ID=t1'), {});
+});
+
+test('arguments are never shown as a script name', () => {
+  const names = [
+    ['/bin/sh', 'sh -s -- --token K10secret'],
+    ['/bin/bash', 'bash -cl deploy --key=abc'],
+    ['/usr/local/bin/node', 'node --require secret.js app.js'],
+    ['/usr/local/bin/node', 'node --max-old-space-size=8192 --no-warnings /srv/app.js'],
+  ].map(([comm, command]) => find([proc(9, 1, comm, { command })], 9).name);
+  assert.deepEqual(names, ['sh', 'bash', 'node', 'node app.js']);
+});
+
+test('a launcher script and the agent it runs count as one agent', () => {
+  const rows = attribute([
+    proc(10, 1, '/usr/local/bin/node', { command: 'node /opt/bin/codex' }),
+    proc(11, 10, 'codex'),
+    proc(12, 11, '/bin/zsh'),
+    proc(13, 12, 'codex'),
+  ]);
+  assert.equal(totals(rows).agents, 2);
+});
+
+test('control characters in a process name never reach the terminal', () => {
+  const found = find([proc(9, 1, '/x/evil\u001b[2J\u202ename')], 9);
+  assert.ok(explanation(found, { paint: painter({}), measure: 'footprint' }).startsWith('evil[2Jname  '));
+});
+
+test('memory that top did not report is shown as unknown, not as zero', () => {
+  const found = find([proc(9, 1, 'node', { memoryKb: null })], 9);
+  assert.match(explanation(found, { paint: painter({}), measure: 'footprint' }), /memory unknown/);
+  assert.equal(totals([found]).startedKb, 0);
 });

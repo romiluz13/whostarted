@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, symlinkSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
-import { run, fakeAgent, SESSION } from './helpers.js';
+import { spawnSync } from 'node:child_process';
+import { run, fakeAgent, cleanEnv, SESSION, BIN } from './helpers.js';
 
 test('the plain command lists processes with their starters and stops nothing', async (t) => {
   const { pid } = await fakeAgent(t);
@@ -46,6 +47,23 @@ test('a name nothing matches, a bad option and help are clear', () => {
   assert.match(help.stdout, /whostarted stop/);
 });
 
+test('leftovers of a running process that is not one says so', () => {
+  const result = run(['--leftovers', String(process.pid)]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /No leftover matches/);
+});
+
+test('share explains a folder it cannot write to and takes no name', (t) => {
+  const out = mkdtempSync(join(tmpdir(), 'whostarted-locked-'));
+  chmodSync(out, 0o555);
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const locked = run(['--share'], { cwd: out });
+  assert.equal(locked.status, 1);
+  assert.match(locked.stderr, /could not save/i);
+  assert.doesNotMatch(locked.stderr, /\n\s+at /);
+  assert.equal(run(['--share', 'blender'], { cwd: out }).status, 2);
+});
+
 test('the shared picture and line hold totals only', async (t) => {
   const { pid, dir } = await fakeAgent(t, undefined, { lives: false });
   const out = mkdtempSync(join(tmpdir(), 'whostarted-share-'));
@@ -58,4 +76,23 @@ test('the shared picture and line hold totals only', async (t) => {
     assert.ok(!svg.includes(secret), `picture contains ${secret}`);
   }
   assert.equal(readFileSync(join(out, 'whostarted-card.png')).subarray(1, 4).toString(), 'PNG');
+});
+
+test('a name search run through npx does not find npx itself', () => {
+  const code = `process.title = 'npm exec whostarted zzqq';
+    const { status, stderr } = require('child_process').spawnSync(process.execPath, [${JSON.stringify(BIN)}, 'zzqq'], { encoding: 'utf8' });
+    process.stderr.write(stderr); process.exit(status);`;
+  const result = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 30000, env: cleanEnv() });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /No running process matches "zzqq"/);
+});
+
+test('share never writes over a file or through a link that is already there', (t) => {
+  const out = mkdtempSync(join(tmpdir(), 'whostarted-taken-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  writeFileSync(join(out, 'precious.txt'), 'keep');
+  symlinkSync(join(out, 'precious.txt'), join(out, 'whostarted-card.svg'));
+  assert.equal(run(['--share'], { cwd: out }).status, 0);
+  assert.equal(readFileSync(join(out, 'precious.txt'), 'utf8'), 'keep');
+  assert.ok(existsSync(join(out, 'whostarted-card-2.svg')));
 });

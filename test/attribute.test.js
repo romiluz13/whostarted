@@ -220,3 +220,22 @@ test('an agent script is recognised after flags, while flag values are never sho
 test('an agent started directly by another agent counts as its own', () => {
   assert.equal(totals(attribute([proc(10, 1, 'claude'), proc(11, 10, 'claude')])).agents, 2);
 });
+
+test('a folder named after an agent, given to a flag, does not make a program an agent', () => {
+  const rows = attribute([
+    ['/opt/bin/bun', 'bun --cwd /work/gemini server.js'],
+    ['/usr/local/bin/node', 'node --watch-path /work/gemini /work/gemini/server.js'],
+    ['/usr/local/bin/node', 'node --env-file /etc/claude app.js'],
+    ['/bin/bash', 'bash --rcfile /x/claude.sh'],
+  ].map(([comm, command], index) => proc(1001 + index, 1, comm, { command })));
+  assert.deepEqual(rows.map((row) => row.isAgent), [false, false, false, false]);
+});
+
+test('the workers of a leftover Python server are leftovers too', () => {
+  const python = '/opt/homebrew/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python';
+  const rows = attribute([
+    proc(50, 1, python, { command: 'Python serve.py', marks: claudeMarks(10) }),
+    proc(51, 50, python, { command: 'Python serve.py', marks: claudeMarks(10) }),
+  ]);
+  assert.deepEqual(rows.map((row) => row.agent.status), ['leftover', 'leftover']);
+});

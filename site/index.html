@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>whostarted: which agent started that process?</title>
 <meta name="description" content="One command for your Mac. It shows the processes using the most memory, and the agent, session or pane that started each one.">
+<meta property="og:title" content="Which of your coding agents started that process?">
+<meta property="og:description" content="npx whostarted: see what is using your Mac's memory, and the agent, session or pane that started it.">
+<meta property="og:image" content="https://raw.githubusercontent.com/romiluz13/whostarted/main/docs/example-card.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F5B5C4">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%232A0F33' fill-rule='evenodd' d='M0 9.5 4.5 5H16v11H4.5L0 11.5zM5.5 8a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z'/%3E%3Cpath fill='none' stroke='%23E0183F' stroke-width='1.6' stroke-linecap='round' d='M5.5 10.5C5.5 5 8 1.5 14 1.5'/%3E%3C/svg%3E">
 <style>
@@ -51,6 +55,9 @@ h1 .it { display: inline-block; }
 .tag dl { display: grid; grid-template-columns: 14ch minmax(0, 1fr); padding-left: 2ch; }
 .tag dt { color: #D9B3C6; }
 .explain p + p { margin-top: 12px; }
+
+.install a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+.install a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 button {
   font: 600 16px/1 var(--text); min-width: 88px; min-height: 44px; padding: 0 16px;
@@ -205,6 +212,7 @@ li b { font-weight: 600; }
       <div class="run"><code>npx whostarted</code><button type="button" data-copy="npx whostarted" hidden>Copy</button></div>
       <p>This lists the processes using the most memory, their CPU, and what started each one when it can tell.</p>
       <p>You need macOS and Node 18.3 or later. It has no dependencies.</p>
+      <p><a href="https://github.com/romiluz13/whostarted">Read the source and the full guide on GitHub</a></p>
     </div>
   </div>
 </section>

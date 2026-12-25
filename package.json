@@ -9,5 +9,8 @@
   "os": ["darwin"],
   "scripts": { "test": "node --test" },
   "keywords": ["claude-code", "coding-agents", "processes", "memory", "macos", "orphan-processes", "cli"],
+  "homepage": "https://github.com/romiluz13/whostarted#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/romiluz13/whostarted.git" },
+  "bugs": "https://github.com/romiluz13/whostarted/issues",
   "license": "MIT"
 }

@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="https://raw.githubusercontent.com/romiluz13/whostarted/main/site/mark.svg" width="64" alt=""><br>
+  <img src="https://raw.githubusercontent.com/romiluz13/whostarted/main/docs/logo.svg" width="80" alt=""><br>
   whostarted
 </h1>
 

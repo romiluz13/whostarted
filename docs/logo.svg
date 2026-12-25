@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="whostarted">
+  <rect width="24" height="24" rx="5" fill="#F5B5C4"/>
+  <g transform="translate(4 3.2)">
+    <path fill="#2A0F33" fill-rule="evenodd" d="M0 9.5 4.5 5H16v11H4.5L0 11.5zM5.5 8a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/>
+    <path fill="none" stroke="#E0183F" stroke-width="1.6" stroke-linecap="round" d="M5.5 10.5C5.5 5 8 1.5 14 1.5"/>
+  </g>
+</svg>

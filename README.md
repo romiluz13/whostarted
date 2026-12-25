@@ -45,7 +45,7 @@ The examples use invented data.
 It tries three kinds of evidence, strongest first, and tells you which one it used.
 
 1. **Parents.** It walks up the parent processes until it meets an agent. The answer says "started by".
-2. **Marks.** Claude Code leaves its process id and session id in the environment of what it runs, and terminals leave a pane id. These survive after the shell exits, and in Mac apps launched with `open`. The answer says "started from", because marks are inherited.
+2. **Marks.** Claude Code leaves its process id and session id in the environment of what it runs, and terminals leave a pane id. These survive after the shell exits, and in Mac apps launched with `open`. If a server has overwritten its own marks, a living parent's marks are used. The answer says "started from", because marks are inherited.
 3. **Process group.** If macOS hides a process's environment, another process in its group may still carry the mark. The answer says "likely".
 
 If none of these works, it says "unknown".

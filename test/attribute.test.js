@@ -73,6 +73,18 @@ test('an orphan with hidden marks gets a likely starter from its process group, 
   assert.equal(found.agent.status, 'detached');
 });
 
+test('a server that overwrote its own marks is traced through the marks of a living parent', () => {
+  const processes = [proc(50, 1, 'node', { marks: { ...claudeMarks(10), HC_TERMINAL_ID: 't7' } }), proc(60, 50, 'next-server (v16)')];
+  const found = find(processes, 60);
+  assert.deepEqual(found.agent, { name: 'claude', pid: 10, session: S1, evidence: 'parent-mark', status: 'leftover' });
+  assert.deepEqual(found.pane, { kind: 'herdr-core', id: 't7' });
+});
+
+test('marks a tmux server inherited never make what runs in it a leftover', () => {
+  const found = find([proc(20, 1, 'tmux', { marks: claudeMarks(10) }), proc(30, 20, '/bin/zsh')], 30);
+  assert.equal(found.agent.status, 'detached');
+});
+
 test('a person\'s app is named by the app at the top of its parent chain', () => {
   const found = find([proc(20, 1, '/Applications/Chrome.app/Contents/MacOS/Chrome'), proc(30, 20, '/x/Chrome Helper')], 30);
   assert.equal(found.agent, null);

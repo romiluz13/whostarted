@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { run, fakeAgent, SESSION } from './helpers.js';
 
 const explain = (pid) => {
@@ -26,6 +27,9 @@ test('calls a process a leftover once the agent that started it has exited', asy
 
 test('says unknown when macOS hides the environment and nothing else points to a starter', async (t) => {
   const { pid } = await fakeAgent(t, '/bin/sleep 60', { lives: false });
+  // Some Macs, GitHub's runners among them, do not hide it.
+  const { stdout } = spawnSync('/bin/ps', ['-Ewwo', 'command=', '-p', String(pid)], { encoding: 'utf8' });
+  if (stdout.includes(SESSION)) return t.skip('this Mac shows the environment of its own programs');
   const found = explain(pid);
   assert.equal(found.agent, null);
   assert.equal(found.starter, 'unknown');

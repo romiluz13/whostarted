@@ -1,6 +1,6 @@
 {
   "name": "whostarted",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Who started this? See which coding agent, session or terminal pane started the processes using your Mac's memory.",
   "type": "module",
   "bin": { "whostarted": "bin/whostarted.js" },

@@ -16,10 +16,13 @@ npx whostarted
 ```
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/romiluz13/whostarted/main/docs/demo.gif" width="760" alt="whostarted traces a 614 MB server to a Claude session, pane and folder. The session closes, and the answer changes to: has exited. Then whostarted stop asks, and stops that one process.">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/romiluz13/whostarted/main/docs/demo-still.png">
+    <img src="https://raw.githubusercontent.com/romiluz13/whostarted/main/docs/demo.gif" width="760" alt="whostarted traces a 614 MB server to a Claude session, pane and folder. The session closes, and the answer changes to: has exited. Then whostarted stop asks, and stops that one process.">
+  </picture>
 </p>
 
-<p align="center"><sub>Real output from the real tool. The agent is a stand-in, so nobody's sessions are on show. <code>stop</code> shows resident memory (RSS), a smaller figure.</sub></p>
+<p align="center"><sub>Real output from the real tool. The agent is a stand-in, so nobody's sessions are on show. <code>stop</code> shows resident memory (RSS), so its figure differs.</sub></p>
 
 ## "Blender is at 10 GB. What's running it?"
 
@@ -133,9 +136,9 @@ If no agent turns up, it names what it can: the pane, the app at the top of the 
 
 ## Safe to run
 
-- 👀 **It only looks.** Only `stop` touches a process. Everything else reads, except `--share`, which saves a picture in the current folder.
-- ✋ **Stopping always asks.** You give one process id and type the full word `yes` at a terminal. No flag skips the question. It checks the process is still the same one, then sends one SIGTERM. It leaves child processes alone and never forces a quit.
-- 🔒 **Nothing leaves your Mac.** It makes no network requests. From a process's environment it shows only the pane, the session, the starter's process id and the start folder. It names a process by its program and script, not its full command line, which can hold secrets.
+- It only looks. Only `stop` touches a process. Everything else reads, except `--share`, which saves a picture in the current folder.
+- Stopping always asks. You give one process id and type the full word `yes` at a terminal. No flag skips the question. It checks the process is still the same one, then sends one SIGTERM. It leaves child processes alone and never forces a quit.
+- Nothing leaves your Mac. It makes no network requests. From a process's environment it shows only the pane, the session, the starter's process id and the start folder. It names a process by its program and script, not its full command line, which can hold secrets.
 
 ## What did your agents leave running?
 
@@ -147,9 +150,9 @@ If no agent turns up, it names what it can: the pane, the app at the top of the 
 
 This is version 0.1, new and small.
 
-- **Agents:** it has been used live only with Claude Code, in herdr-core. Codex, OpenCode, Gemini, Aider, Cursor Agent, Droid and Copilot are recognised by process name while they run, and those have not been tried live.
-- **Leftovers:** a leftover is a process whose agent has exited. It may still be a server you want, so look before you stop it.
-- **Marks:** they are inherited, so an agent inside another agent can carry the outer one's marks. A hostile process could fake them.
+- It has been used live only with Claude Code, in herdr-core. Codex, OpenCode, Gemini, Aider, Cursor Agent, Droid and Copilot are recognised by process name while they run, and those have not been tried live.
+- A leftover is a process whose agent has exited. It may still be a server you want, so look before you stop it.
+- Marks are inherited, so an agent inside another agent can carry the outer one's marks. A hostile process could fake them.
 
 [All the limits, in detail](https://github.com/romiluz13/whostarted/blob/main/docs/limits.md).
 

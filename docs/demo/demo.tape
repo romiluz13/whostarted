@@ -1,4 +1,5 @@
-# Records docs/demo.gif. The agent is a stand-in; every line of output is the real tool's.
+# Records docs/demo.gif and docs/demo-still.png. The agent is a stand-in; every line of output is the real tool's.
+# Run from the repository root, with whostarted on PATH and DEMO_HOME an exported, empty folder.
 # node docs/demo/stage.mjs "$DEMO_HOME"
 # sed "s/SERVER_PID/$(cat "$DEMO_HOME/server.pid")/" docs/demo/demo.tape | vhs
 Output docs/demo.gif
@@ -18,6 +19,18 @@ Hide
 Type `export HOME="$DEMO_HOME" PS1='\[\e[1;35m\]$\[\e[0m\] '; cd "$HOME"; clear`
 Enter
 Sleep 1s
+
+# A run off camera first, so that the opening frame already shows the answer.
+Type "whostarted lamp-server"
+Enter
+Wait+Screen@30s /how we know[^\n]*\n+\$/
+Show
+Sleep 2s
+Screenshot docs/demo-still.png
+Sleep 1s
+Hide
+Ctrl+L
+Sleep 500ms
 Show
 
 Type "whostarted lamp-server"
